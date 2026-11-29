@@ -285,6 +285,10 @@ app.write_text(source,encoding="utf-8")
 network_symbols = re.compile(r'\b(?:URLSession(?:Configuration|Task|DataTask|DownloadTask|Delegate|TaskDelegate|DataDelegate|DownloadDelegate|WebSocketTask)?|URLRequest|HTTPURLResponse|URLResponse|HTTPCookie(?:Storage)?|URLCredential(?:Storage)?|URLAuthenticationChallenge|URLProtectionSpace|URLCache|CachedURLResponse)\b')
 network_files = []
 for file in root.glob("*.swift"):
+    # The audited HTTP adapter is installed later using a byte-exact hash gate.
+    # Do not alter its input; the replacement supplies its own imports.
+    if file.name == "PlainHTTPClient.swift":
+        continue
     source = file.read_text(encoding="utf-8")
     if network_symbols.search(source):
         # An existing import may be inside an Apple-only conditional.
