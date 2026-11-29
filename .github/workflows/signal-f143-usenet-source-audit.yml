@@ -17,7 +17,7 @@ jobs:
           python3 - <<'PY'
           import zipfile, pathlib, hashlib
           p = pathlib.Path("Signal_F143_DISC_TICKET_EPG_Fuse_Android_Conversion.zip")
-          names = {"UnityAppCore.swift", "SignalSearchGlyph.swift", "SignalSearchSpotlight.swift", "SignalSportsOnlinePlayer.swift", "SignalTopMenuVisuals.swift", "SignalNativeUsenet.swift"}
+          names = {n.rsplit("/", 1)[-1] for n in zipfile.ZipFile(p).namelist() if n.startswith("reference/apple-original/Sources/") and n.endswith(".swift") and n.count("/") == 3}
           out = pathlib.Path("compatibility-source")
           out.mkdir()
           with zipfile.ZipFile(p) as z:
@@ -30,6 +30,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Signal-F143-Compatibility-Source
+          name: Signal-F143-Complete-Production-Source
           path: compatibility-source/
           if-no-files-found: error
