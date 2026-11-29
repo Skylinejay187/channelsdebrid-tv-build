@@ -300,6 +300,36 @@ assert "SignalSportsWebSource.swift" in network_files
 assert "SignalYouTubeTrailerResolver.swift" in network_files
 print("FoundationNetworking coverage:", ", ".join(sorted(network_files)))
 
+# CatalogStore has no live Combine subscriptions or explicit publisher sends.
+# Preserve its single instance and all didSet hooks, including Unity tab arbitration.
+catalog=root/"CatalogStore.swift"
+source=catalog.read_text(encoding="utf-8")
+start=source.index("final class CatalogStore: ObservableObject {")
+end=source.index("\n}",start)
+body=source[start:end]
+assert not re.search(r'(?m)^[ \t]*(?!//)[^\n]*\bobjectWillChange\.send\(',body)
+body=body.replace("final class CatalogStore: ObservableObject {","@Observable final class CatalogStore {",1)
+body,n=re.subn(r'(?m)^([ \t]*)@Published[ \t]+',r'\1',body)
+assert n>=60, "Catalog published state inventory changed"
+source=source[:start]+body+source[end:]
+catalog.write_text(observation_import(source),encoding="utf-8")
+animation=root/"UnityAnimationCoordinator.swift"
+source=animation.read_text(encoding="utf-8")
+source=observation_import(observable_owner(source,"UnityAnimationCoordinator"))
+animation.write_text(source.replace("import Combine\n","",1),encoding="utf-8")
+count=0
+for file in root.glob("*.swift"):
+    source=file.read_text(encoding="utf-8")
+    updated,n=re.subn(r'@EnvironmentObject[ \t]+(?:private[ \t]+)?var store:[ \t]*CatalogStore\b','@Environment(CatalogStore.self) var store',source)
+    count+=n
+    updated=re.sub(r'@StateObject[ \t]+(?:private[ \t]+)?var store[ \t]*=[ \t]*CatalogStore\(\)','@State var store = CatalogStore()',updated)
+    updated=updated.replace(".environmentObject(store)",".environment(store)")
+    updated=re.sub(r'@ObservedObject[ \t]+(?:private[ \t]+)?var unityAnimations[ \t]*=[ \t]*UnityAnimationCoordinator.shared','@State var unityAnimations = UnityAnimationCoordinator.shared',updated)
+    if source!=updated:
+        file.write_text(updated,encoding="utf-8")
+assert count>=35, "Catalog environment consumer inventory changed"
+print("Migrated CatalogStore environment consumers:",count)
+
 a.report.parent.mkdir(parents=True,exist_ok=True)
 a.report.write_text(json.dumps({
  "backdrop_owner_visibility":"internal",

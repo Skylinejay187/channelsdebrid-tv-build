@@ -44,12 +44,12 @@ content_view.write_text("""import SwiftUI
 // Android entry for Signal's ORIGINAL F143 Unity composition.
 // Never replace with a newly designed screen or the generated sample.
 struct ContentView: View {
-    @StateObject var store = CatalogStore()
+    @State var store = CatalogStore()
     @State var unityCore = UnityAppCore.shared
 
     var body: some View {
         RootView()
-            .environmentObject(store)
+            .environment(store)
             .environment(unityCore)
     }
 }
