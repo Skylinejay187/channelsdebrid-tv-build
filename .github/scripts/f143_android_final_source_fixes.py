@@ -221,6 +221,39 @@ phone_text=cleanup_handle(phone_text,"clock",("DispatchSourceTimer",))
 phone_text=cleanup_handle(phone_text,"peers")
 phone.write_text(phone_text,encoding="utf-8")
 
+# Migrate lifecycle and frame owners without changing their arbitration.
+# The frame revision has exactly one publisher consumer, the animation
+# coordinator. Preserve that notification using a weak-capturing callback.
+for filename, name in [("UnitySurfaceLifecycleCoordinator.swift","UnitySurfaceLifecycleCoordinator"),("UnityFrameRuntime.swift","UnityFrameRuntime")]:
+    file=root/filename
+    source=file.read_text(encoding="utf-8")
+    source=observation_import(observable_owner(source,name))
+    if name=="UnityFrameRuntime":
+        old="    private let revisionWaiters = UnityFrameRevisionWaiterHub()"
+        assert source.count(old)==1, "Frame waiter anchor changed"
+        source=source.replace(old, "    @ObservationIgnored var revisionDidChange: (() -> Void)?\n"+old,1)
+        old="        revisionWaiters.publish(revision)"
+        assert source.count(old)==1, "Frame revision anchor changed"
+        source=source.replace(old,old+"\n        revisionDidChange?()",1)
+    file.write_text(source,encoding="utf-8")
+animation=root/"UnityAnimationCoordinator.swift"
+source=animation.read_text(encoding="utf-8")
+old="""        frameRuntimeSubscription = frameRuntime.$revision
+            .dropFirst()
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.revision &+= 1
+            }"""
+new="""        frameRuntime.revisionDidChange = { [weak self] in
+            guard let self else { return }
+            self.revision &+= 1
+        }"""
+assert source.count(old)==1, "Frame revision consumer changed"
+source=source.replace(old,new,1)
+old="    private var frameRuntimeSubscription: AnyCancellable?\n"
+assert source.count(old)==1, "Frame subscription storage changed"
+animation.write_text(source.replace(old,"",1),encoding="utf-8")
+
 a.report.parent.mkdir(parents=True,exist_ok=True)
 a.report.write_text(json.dumps({
  "backdrop_owner_visibility":"internal",
