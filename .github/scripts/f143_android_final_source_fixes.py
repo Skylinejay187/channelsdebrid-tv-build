@@ -279,6 +279,23 @@ source=app.read_text(encoding="utf-8")
 source=source.replace("fileprivate struct LiveTVGuideScheduleCell: View {","struct LiveTVGuideScheduleCell: View {")
 app.write_text(source,encoding="utf-8")
 
+# FoundationNetworking is a separate module on Android. Import it in
+# every staged source that uses its API, including conditionally compiled
+# consumers. No URLSession configuration or TLS policy is changed.
+network_symbols = re.compile(r'\b(?:URLSession(?:Configuration|Task|DataTask|DownloadTask|Delegate|TaskDelegate|DataDelegate|DownloadDelegate|WebSocketTask)?|URLRequest|HTTPURLResponse|URLResponse|HTTPCookie(?:Storage)?|URLCredential(?:Storage)?|URLAuthenticationChallenge|URLProtectionSpace|URLCache|CachedURLResponse)\b')
+network_files = []
+for file in root.glob("*.swift"):
+    source = file.read_text(encoding="utf-8")
+    if network_symbols.search(source):
+        # An existing import may be inside an Apple-only conditional.
+        prefix = "#if canImport(FoundationNetworking)\nimport FoundationNetworking\n#endif\n"
+        if not source.startswith(prefix):
+            file.write_text(prefix + source, encoding="utf-8")
+        network_files.append(file.name)
+assert "SignalSportsWebSource.swift" in network_files
+assert "SignalYouTubeTrailerResolver.swift" in network_files
+print("FoundationNetworking coverage:", ", ".join(sorted(network_files)))
+
 a.report.parent.mkdir(parents=True,exist_ok=True)
 a.report.write_text(json.dumps({
  "backdrop_owner_visibility":"internal",
