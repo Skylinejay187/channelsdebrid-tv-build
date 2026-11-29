@@ -289,7 +289,7 @@ jobs:
             --report "$RESULTS_DIR/unity-entry-wiring.json"
           test -s signal-f143-fuse/Sources/SignalF143Fuse/ContentView.swift
           grep -q 'RootView()' signal-f143-fuse/Sources/SignalF143Fuse/ContentView.swift
-          grep -q 'environmentObject(unityCore)' signal-f143-fuse/Sources/SignalF143Fuse/ContentView.swift
+          grep -q 'environment(unityCore)' signal-f143-fuse/Sources/SignalF143Fuse/ContentView.swift
 
       - name: Isolate Apple-only Aether UIView playback host from Android native Swift
         shell: bash
@@ -638,7 +638,7 @@ jobs:
           set -euo pipefail
           test -s "$RESULTS_DIR/unity-entry-wiring.json"
           grep -q 'RootView()' signal-f143-fuse/Sources/SignalF143Fuse/ContentView.swift
-          grep -q 'environmentObject(unityCore)' signal-f143-fuse/Sources/SignalF143Fuse/ContentView.swift
+          grep -q 'environment(unityCore)' signal-f143-fuse/Sources/SignalF143Fuse/ContentView.swift
           echo 'APK compiled from original Signal F143 RootView entry.'
 
       - name: Upload new Skip Fuse Android APK only if genuinely built

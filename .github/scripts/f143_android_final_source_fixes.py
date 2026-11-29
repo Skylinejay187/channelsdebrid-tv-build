@@ -254,6 +254,31 @@ old="    private var frameRuntimeSubscription: AnyCancellable?\n"
 assert source.count(old)==1, "Frame subscription storage changed"
 animation.write_text(source.replace(old,"",1),encoding="utf-8")
 
+# Preserve the process-wide Unity navigation authority using native Observation.
+core=root/"UnityAppCore.swift"
+source=core.read_text(encoding="utf-8")
+source=source.replace("import Combine\n","import SkipFuseUI\n",1)
+source=observation_import(source)
+source=source.replace("final class UnityAppCore: ObservableObject {","@Observable final class UnityAppCore {",1)
+source=source.replace("@Published private(set) var ","private(set) var ")
+source=source.replace("private var systemCancellables: Set<AnyCancellable> = []","@ObservationIgnored private var systemObservers: [NSObjectProtocol] = []")
+source=source.replace("import UIKit\n","import Foundation\n#if canImport(UIKit)\nimport UIKit\n#endif\n",1)
+source,count=re.subn(r'NotificationCenter.default.publisher\(for: ([^\n]+)\)\n\s*\.receive\(on: DispatchQueue.main\)\n\s*\.sink \{ \[weak self\] _ in(.*?)\n\s*\}\n\s*\.store\(in: &systemCancellables\)',r'systemObservers.append(NotificationCenter.default.addObserver(forName: \1, object: nil, queue: .main) { [weak self] _ in\2\n            })',source,flags=re.S)
+assert count==3, "Unity notification subscriptions changed"
+source=source.replace("UIApplication.didReceiveMemoryWarningNotification",'Notification.Name("UIApplicationDidReceiveMemoryWarningNotification")')
+core.write_text(source,encoding="utf-8")
+for file in root.glob("*.swift"):
+    source=file.read_text(encoding="utf-8")
+    updated=re.sub(r'@EnvironmentObject\s+(?:private\s+)?var unityCore: UnityAppCore', '@Environment(UnityAppCore.self) var unityCore',source)
+    updated=re.sub(r'@(StateObject|ObservedObject)\s+(?:private\s+)?var unityCore = UnityAppCore.shared','@State var unityCore = UnityAppCore.shared',updated)
+    updated=updated.replace(".environmentObject(unityCore)",".environment(unityCore)")
+    if updated!=source:
+        file.write_text(updated,encoding="utf-8")
+app=root/"DebridChannelsTVOSApp.swift"
+source=app.read_text(encoding="utf-8")
+source=source.replace("fileprivate struct LiveTVGuideScheduleCell: View {","struct LiveTVGuideScheduleCell: View {")
+app.write_text(source,encoding="utf-8")
+
 a.report.parent.mkdir(parents=True,exist_ok=True)
 a.report.write_text(json.dumps({
  "backdrop_owner_visibility":"internal",

@@ -45,12 +45,12 @@ content_view.write_text("""import SwiftUI
 // Never replace with a newly designed screen or the generated sample.
 struct ContentView: View {
     @StateObject var store = CatalogStore()
-    @StateObject var unityCore = UnityAppCore.shared
+    @State var unityCore = UnityAppCore.shared
 
     var body: some View {
         RootView()
             .environmentObject(store)
-            .environmentObject(unityCore)
+            .environment(unityCore)
     }
 }
 """, encoding="utf-8")
